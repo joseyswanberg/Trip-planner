@@ -31,7 +31,7 @@ header{display:flex;justify-content:space-between;gap:12px;align-items:flex-star
 h1{font-size:30px}
 .sub{margin:4px 0 0;color:var(--mute);font-size:15px}
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;border-bottom:1px solid var(--line);margin:14px -16px 16px;padding:0 10px}
-.tabs button{flex:1 1 auto;min-height:46px;padding:0 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-size:15px}
+.tabs button{flex:1 1 auto;min-height:46px;padding:0 3px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-size:14px}
 .tabs [aria-selected=true]{color:var(--acc);border-color:var(--acc);font-weight:600}
 main{display:grid;gap:10px}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -66,6 +66,16 @@ main{display:grid;gap:10px}
 .opt{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;padding:7px 11px;border-radius:9px;border:1.5px solid var(--line);background:none}
 .opt[aria-pressed=true]{border-color:var(--acc)}
 .opt i{position:absolute;inset:0 auto 0 0;background:var(--done)}.opt span{position:relative}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dayh{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:12px 13px;min-height:64px}
+.dayh .dt{flex:none;width:44px;text-align:center;font-size:14px;color:var(--mute)}.dayh .dt b{display:block;font:700 25px/1 'Zilla Slab',ui-serif,Georgia,serif;color:var(--ink)}
+.dayh .tt{flex:1}.dayh .tt b{font-weight:600}.dayh .ar{color:var(--mute);transition:transform .15s}.dayh[aria-expanded=true] .ar{transform:rotate(90deg)}
+.dayb{padding:2px 13px 14px;display:grid;gap:9px}
+.dayb p{margin:0}.dayb .it{background:var(--bg)}.dayb .grp{margin-top:6px}
+.stop{display:grid;grid-template-columns:62px 1fr;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;min-height:44px;align-items:baseline}
+.stop em{font-style:normal;font-size:14px;color:var(--mute)}.stop.nt{grid-template-columns:1fr}
+.full{width:100vw;height:100dvh;max-height:none;border-radius:0;margin:0;overflow:hidden}
+.full[open]{display:flex;flex-direction:column}.full .row{padding:8px 16px}.full iframe{flex:1;width:100%;border:0;background:var(--bg)}
 .empty{color:var(--mute);margin:0}
 .lnk{background:none;border:0;padding:10px 0;color:var(--acc);font-weight:600;text-align:left;min-height:44px}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
@@ -87,6 +97,7 @@ label.c input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 <div id="demo" class="demo" role="status" hidden></div>
 <div id="app"><div class="gate"><h1>Opening the planner…</h1></div></div>
 <dialog id="dlg"></dialog>
+<dialog id="mapdlg" class="full" aria-label="Route map"></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
@@ -113,7 +124,7 @@ const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const SYM = { EUR: '€', USD: '$', GBP: '£' };
 
 let docs = {}, store = null, signOut = null, backed = false;
-let me = LS.get('me'), tab = LS.get('tab') || 'bookings', who = null, pack = 'shared';
+let me = LS.get('me'), tab = LS.get('tab') || 'days', who = null, openDay, pack = 'shared';
 
 /* ---------- money: whole cents, each currency kept separate ---------- */
 function cents(v){ const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN }
@@ -153,7 +164,7 @@ const trip = () => docs.trip || {};
 function toast(t){ const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600) }
 
 /* ---------- screens ---------- */
-const TABS = [['bookings', 'Bookings'], ['people', 'People'], ['packing', 'Packing'], ['money', 'Money'], ['votes', 'Votes']];
+const TABS = [['days', 'Itinerary'], ['bookings', 'Bookings'], ['people', 'People'], ['packing', 'Packing'], ['money', 'Money'], ['votes', 'Votes']];
 const edit = (id, title, sub) => `<button class="t" data-a="edit" data-id="${esc(id)}"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 
 function bookingRow(b){
@@ -164,7 +175,47 @@ function bookingRow(b){
   else r = `<button class="btn dash" data-a="claim" data-id="${esc(b.id)}">Claim</button>`;
   return `<div class="it">${edit(b.id, b.title, b.note)}${r}</div>`;
 }
+/* ---------- itinerary: days and stops are stored; stays, claims, votes and flights are read from the other tabs ---------- */
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const asDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) };
+const days = () => all('day').filter(d => /^\d{4}-\d\d-\d\d$/.test(d.date)).sort((a, b) => a.date < b.date ? -1 : 1);
+const stopsOn = date => all('stop').filter(s => s.day === date);
+const clock = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}` };
+const stayOn = date => all('booking').filter(b => b.date && b.until && b.date <= date && date < b.until);
+const dayBookings = d => all('booking').filter(b => (b.date && (b.date === d.date || (b.until && b.date <= d.date && d.date < b.until))) || d.links?.includes(b.id));
+function leader(v){ if (!v) return ''; const n = {}; for (const [p, o] of Object.entries(v.votes || {})) if (P(p)) n[o] = (n[o] || 0) + 1;
+  const top = Math.max(0, ...Object.values(n)); if (!top) return 'No votes yet'; const w = (v.options || []).filter(o => n[o.id] === top).map(o => o.text); return w.length > 1 ? `Tied: ${w.join(', ')}` : `Leading: ${w[0]} (${top} vote${top > 1 ? 's' : ''})` }
+const voteRow = v => `<button class="it" data-a="tab" data-id="votes" style="width:100%;text-align:left;padding:10px 13px"><span style="flex:1"><b>Vote: ${esc(v.title)}</b><small>${esc(leader(v))}${v.closed ? ' · closed' : ''}</small></span><span aria-hidden="true">›</span></button>`;
+function dayCard(d){
+  const on = openDay === d.date, dt = asDate(d.date), stay = stayOn(d.date), ok = stay.length && stay.every(b => b.booked);
+  const bk = dayBookings(d), polls = [...new Set([...bk.filter(b => !isDone(b)).map(b => b.poll), ...(d.polls || [])])].filter(p => docs[p]?.kind === 'poll').map(p => ({ id: p, ...docs[p] }));
+  const pend = bk.filter(b => !isDone(b)).length;
+  return `<section class="day" id="d-${d.date}"><button class="dayh" data-a="day" data-id="${d.date}" aria-expanded="${on}"><span class="dt">${dt.toLocaleDateString('en-US', { weekday: 'short' })}<b>${dt.getDate()}</b></span><span class="tt"><b>${esc(d.title)}</b><small>${stay.length ? 'Night: ' + esc(stay.map(b => b.title.split(' · ')[0]).join(', ')) : esc(d.night || '')}</small></span>${pend ? `<span class="pill" style="background:var(--soon);color:var(--sooni)">${pend} to book</span>` : ok ? '<span class="pill ok">Booked</span>' : ''}<span class="ar" aria-hidden="true">›</span></button>${on ? `<div class="dayb">
+    ${hasMap() ? `<button class="btn" data-a="map" data-id="${d.date}">Play this day on the map</button>` : ''}
+    ${d.stats ? `<p><b>${esc(d.stats)}</b></p>` : ''}${d.note ? `<p class="sub">${esc(d.note)}</p>` : ''}
+    <div>${stopsOn(d.date).map(s => `<button class="stop${s.time ? '' : ' nt'}" data-a="edit" data-id="${esc(s.id)}">${s.time ? `<em>${esc(clock(s.time))}</em>` : ''}<span>${esc(s.title)}${s.note ? `<small>${esc(s.note)}</small>` : ''}</span></button>`).join('')}</div>
+    <div class="row"><button class="btn" data-a="stop" data-id="${d.date}">Add a stop</button><button class="btn" data-a="edit" data-id="${esc(d.id)}">Edit day</button></div>
+    ${bk.length ? `<h3 class="grp">Bookings</h3>${bk.map(bookingRow).join('')}` : ''}
+    ${d.flights ? `<h3 class="grp">Arrivals</h3>${people().map(p => `<div class="it">${edit(p.id, p.name, p.flight || p.route)}<span class="pill${p.flightBooked ? ' ok' : ''}">${p.flightBooked ? 'Booked' : 'Not booked'}</span></div>`).join('')}` : ''}
+    ${polls.length ? `<h3 class="grp">Still deciding</h3>${polls.map(voteRow).join('')}` : ''}</div>` : ''}</section>`;
+}
+/* the map is one page kept in the shared plan, shown in a sandboxed frame that cannot reach the planner */
+const hasMap = () => docs.map?.kind === 'map' && !!docs.map.html;
+function openMap(day){
+  const live = { day, people: people().map(p => ({ name: p.name, flight: p.flight, booked: !!p.flightBooked })), bookings: all('booking').map(b => ({ id: b.id, title: b.title, note: b.note, booked: !!b.booked, owner: b.owner ? nm(b.owner) : '', vote: !b.booked && docs[b.poll]?.kind === 'poll' ? leader(docs[b.poll]) : '' })) };
+  const data = '<script>window.__PLANNER=' + JSON.stringify(live).replace(/</g, '\\u003c') + '<\/script>';
+  const d = $('#mapdlg'); d.innerHTML = '<div class="row"><h2>Route map</h2><button type="button" class="btn" data-a="closemap">Close</button></div>';
+  const f = document.createElement('iframe'); f.title = 'Animated route map'; f.setAttribute('sandbox', 'allow-scripts'); f.srcdoc = docs.map.html.replace('<body>', () => '<body>' + data);
+  d.append(f); d.showModal();
+}
+const importBox = (t, sub, l) => `<form class="box" data-f="import"><h3>${t}</h3><p class="empty">${sub}</p><label class="f">${l}<textarea id="seed" rows="6" required></textarea></label><p class="err" role="alert" hidden></p><button class="btn pri">Load it</button></form>`;
 const V = {
+  days(){
+    const ds = days(); if (!ds.length) return backed ? importBox('Add the itinerary', 'Paste the itinerary text here. Only one person needs to do this, once.', 'Itinerary') : '<p class="empty">Loading the itinerary…</p>';
+    if (openDay === undefined) { const t = iso(new Date()); openDay = ds.some(d => d.date === t) ? t : ds[0].date }
+    return (hasMap() ? '<button class="btn pri" data-a="map">Open the route map</button>' : '') + ds.map(dayCard).join('') + `<button class="btn" data-a="new" data-k="day">Add a day</button>` +
+      (!hasMap() && backed ? '<section class="box"><h3>Add the route map</h3><p class="empty">Choose the map file you saved. Only one person needs to do this, once.</p><label class="f">Map file<input id="mapfile" type="file" accept=".html,text/html"></label></section>' : '');
+  },
   bookings(){
     const bs = all('booking'), done = bs.filter(isDone), todo = bs.filter(b => !isDone(b));
     const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -226,7 +277,7 @@ function render(){
     app.innerHTML = `<div class="gate"><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">Who's using this phone?</p>${people().map(p => `<button class="btn" style="display:flex;gap:10px;align-items:center" data-a="iam" data-id="${esc(p.id)}">${av(p.id)}${esc(p.name)}</button>`).join('')}</div>`; return;
   }
   let days = ''; if (/^\d{4}-\d\d-\d\d$/.test(trip().start || '')) { const [y, m, d] = trip().start.split('-').map(Number), t = new Date(); const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); if (n > 0) days = ` · ${n} day${n === 1 ? '' : 's'} to go` }
-  if (!V[tab]) tab = 'bookings';
+  if (!V[tab]) tab = 'days';
   app.innerHTML = `<div class="wrap"><header><div><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">${esc(trip().dates || '')}${days}</p></div><button class="chip" data-a="menu" aria-label="Settings for ${esc(nm(me))}">${av(me)}${esc(nm(me))}</button></header>
     <nav class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-id="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</nav><main>${V[tab]()}</main></div>`;
 }
@@ -243,8 +294,8 @@ function sheet(title, body, save, del, label = 'Save'){
   $('#dlg').showModal();
 }
 const F = {
-  booking(id, d = {}){ sheet(id ? 'Edit booking' : 'Add booking', inp('title', 'What', d.title, 'required maxlength=80') + inp('note', 'Details', d.note, 'maxlength=160') + inp('due', 'Book by (month)', d.due, 'type=month placeholder=2027-03 pattern="\\d{4}-\\d{2}"') + (d.each ? '' : sel('owner', 'Who has it', d.owner, pOpts('Unclaimed')) + chk('booked', 'Booked', d.booked)),
-    f => { const o = { title: f.get('title').trim(), note: f.get('note').trim(), due: f.get('due') }; if (!d.each) Object.assign(o, { owner: f.get('owner'), booked: f.has('booked') }); put(id, 'booking', o) }, id) },
+  booking(id, d = {}){ sheet(id ? 'Edit booking' : 'Add booking', inp('title', 'What', d.title, 'required maxlength=80') + inp('note', 'Details', d.note, 'maxlength=160') + inp('due', 'Book by (month)', d.due, 'type=month placeholder=2027-03 pattern="\\d{4}-\\d{2}"') + inp('date', 'Trip date, or check-in', d.date, 'type=date') + inp('until', 'Check-out, for stays only', d.until, 'type=date') + (d.each ? '' : sel('owner', 'Who has it', d.owner, pOpts('Unclaimed')) + chk('booked', 'Booked', d.booked)),
+    f => { const o = { title: f.get('title').trim(), note: f.get('note').trim(), due: f.get('due'), date: f.get('date'), until: f.get('until') }; if (o.until && (!o.date || o.until <= o.date)) return 'Check-out needs to be after check-in.'; if (!d.each) Object.assign(o, { owner: f.get('owner'), booked: f.has('booked') }); put(id, 'booking', o) }, id) },
   gear(id, d = {}, mine){ mine ||= id && !d.shared; sheet(id ? 'Edit item' : mine ? 'Add to my list' : 'Add shared item', inp('title', 'Item', d.title, 'required maxlength=80') + inp('note', 'Note', d.note, 'maxlength=120') + (mine ? '' : sel('owner', 'Who brings it', d.owner, pOpts('Unclaimed'))),
     f => put(id, 'gear', { title: f.get('title').trim(), note: f.get('note').trim(), shared: !mine, owner: mine ? (d.owner || me) : f.get('owner'), ...(id ? {} : { section: mine ? 'Added' : '' }) }), id) },
   expense(id, d = {}){
@@ -252,6 +303,14 @@ const F = {
     const sp = d.split || people().map(p => p.id);
     sheet(id ? 'Edit expense' : 'Add expense', inp('title', 'What for', d.title, 'required maxlength=80') + inp('amt', 'Amount', d.cents ? (d.cents / 100).toFixed(2) : '', 'required inputmode=decimal') + sel('cur', 'Currency', d.cur || 'EUR', [['EUR', 'Euros (€)'], ['USD', 'US dollars ($)'], ['GBP', 'Pounds (£)']]) + sel('paidBy', 'Paid by', d.paidBy || me, pOpts()) + `<fieldset><legend>Split evenly between</legend>${people().map(p => chk('split', esc(p.name), sp.includes(p.id), p.id)).join('')}</fieldset>`,
       f => { const c = cents(f.get('amt')), s = f.getAll('split'); if (!(c > 0)) return 'Enter an amount above zero, like 42.50.'; if (!s.length) return 'Pick at least one person to split it with.'; put(id, 'expense', { title: f.get('title').trim(), cents: c, cur: f.get('cur'), paidBy: f.get('paidBy'), split: s }) }, id) },
+  day(id, d = {}){ sheet(id ? 'Edit day' : 'Add a day', (id ? '' : inp('date', 'Date', '', 'type=date required')) + inp('title', 'Title', d.title, 'required maxlength=80') + inp('stats', 'Distance or travel time', d.stats, 'maxlength=100') + `<label class="f">Notes<textarea id="f-note" name="note" rows="3" maxlength="400">${esc(d.note)}</textarea></label>`,
+    f => { const o = { title: f.get('title').trim(), stats: f.get('stats').trim(), note: f.get('note').trim() }; if (id) return void put(id, 'day', o); const date = f.get('date'); if (days().some(x => x.date === date)) return 'That day is already in the itinerary.'; openDay = date; store.set('day-' + date, { kind: 'day', sort: 0, date, ...o }) }, id) },
+  stop(id, d = {}){
+    const at = stopsOn(d.day), i = at.findIndex(s => s.id === id), prev = id ? (at[i - 1]?.id || 'first') : (at.at(-1)?.id || 'first');
+    sheet(id ? 'Edit stop' : 'Add a stop', inp('title', 'What', d.title, 'required maxlength=120') + inp('time', 'Time (optional)', d.time, 'type=time') + inp('note', 'Note', d.note, 'maxlength=200') + sel('day', 'Day', d.day, days().map(x => [x.date, asDate(x.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })])) + sel('after', 'Goes after', prev, [['first', 'Start of the day'], ...at.filter(s => s.id !== id).map(s => [s.id, s.title])]),
+      f => { const day = f.get('day'), list = stopsOn(day).filter(s => s.id !== id), a = f.get('after'), o = { title: f.get('title').trim(), time: f.get('time'), note: f.get('note').trim(), day };
+        if (!id || day !== d.day || a !== prev) { let k = day !== d.day ? list.length - 1 : a === 'first' ? -1 : list.findIndex(s => s.id === a); const lo = list[k]?.sort, hi = list[k + 1]?.sort; o.sort = lo === undefined ? (hi === undefined ? 0 : hi - 1) : hi === undefined ? lo + 1 : (lo + hi) / 2 }
+        openDay = day; put(id, 'stop', o) }, id) },
   poll(id, d = {}){ sheet(id ? 'Edit vote' : 'Add a vote', inp('title', 'Question', d.title, 'required maxlength=100') + `<label class="f">Choices, one per line<textarea id="f-opts" name="opts" rows="5" required>${esc((d.options || []).map(o => o.text).join('\n'))}</textarea></label>` + (id ? chk('closed', 'Voting closed', d.closed) : ''),
     f => { const t = [...new Set(f.get('opts').split('\n').map(x => x.trim()).filter(Boolean))]; if (t.length < 2) return 'Add at least two choices.';
       const old = d.options || [], same = t.length === old.length, used = new Set();
@@ -267,6 +326,10 @@ function put(id, kind, o){
 /* ---------- actions ---------- */
 const A = {
   tab(d){ tab = d.id; LS.set('tab', tab); if (tab === 'people') who = me; render(); scrollTo(0, 0) },
+  day(d){ openDay = openDay === d.id ? null : d.id; render() },
+  map(d){ openMap(d.id || '') },
+  closemap(){ $('#mapdlg').close() },
+  stop(d){ F.stop(null, { day: d.id }) },
   who(d){ who = d.id; render() }, pack(d){ pack = d.id; render() },
   iam(d){ me = d.id; who = me; LS.set('me', me); render() },
   claim(d){ store.patch(d.id, { owner: me }); toast("It's yours") },
@@ -279,16 +342,30 @@ const A = {
   settle(d){ sheet('Settle up', `<p>Record that ${esc(nm(d.from))} paid ${esc(nm(d.to))} <b>${fmt(+d.c, d.cur)}</b>? Send the money itself by Venmo, Wise or cash.</p>`, () => put(null, 'expense', { payment: true, title: 'Settle-up', paidBy: d.from, split: [d.to], cents: +d.c, cur: d.cur }), null, 'Record payment') },
   menu(){ sheet('Settings', `<button type="button" class="btn" data-a="switch">Switch person</button><button type="button" class="btn" data-a="backup">Copy a backup of the plan</button>${signOut ? '<button type="button" class="btn" data-a="out">Sign out on this phone</button>' : ''}`, () => {}, null, 'Done') },
   switch(){ $('#dlg').close(); me = null; LS.del('me'); render() },
-  async backup(){ try { await navigator.clipboard.writeText(JSON.stringify(docs)); toast('Backup copied') } catch { toast("Couldn't copy on this phone") } },
+  async backup(){ try { await navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.entries(docs).filter(([, d]) => d.kind !== 'map')))); toast('Backup copied') } catch { toast("Couldn't copy on this phone") } },
   out(){ $('#dlg').close(); signOut() },
   close(){ $('#dlg').close() },
   del(d, el){ if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; return } const id = removing; $('#dlg').close(); store.del(id); toast('Deleted') }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b) });
+$('#mapdlg').addEventListener('close', () => { $('#mapdlg').innerHTML = '' });
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'mapfile' || !e.target.files[0]) return;
+  const file = e.target.files[0]; if (file.size > 9e5) return toast('That file is too big for the plan.');
+  const html = await file.text(); if (!html.includes('planner-map')) return toast("That isn't the route map file.");
+  store.set('map', { kind: 'map', html }); toast('Map added');
+});
 document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, err = $('.err', f); const say = m => { err.textContent = m; err.hidden = false };
   if (f.closest('dialog')) { const m = saving(new FormData(f)); if (m) say(m); else $('#dlg').close(); return }
-  if (f.dataset.f === 'import') { let j; try { j = JSON.parse($('#seed').value.replace(/[\u201c\u201d]/g, '"')) } catch { return say("That isn't the whole plan. Copy all of it, from the first { to the last }.") } if (!j || !Object.values(j).some(x => x?.kind === 'person')) return say('That text has no travelers in it.'); for (const [id, d] of Object.entries(j)) store.set(id, d); return }
+  if (f.dataset.f === 'import') { let j; try { j = JSON.parse($('#seed').value.replace(/[\u201c\u201d]/g, '"')) } catch { return say("That isn't the whole plan. Copy all of it, from the first { to the last }.") } const first = !people().length; if (!j || !Object.values(j).some(x => x?.kind === (first ? 'person' : 'day'))) return say(first ? 'That text has no travelers in it.' : 'That text has no itinerary days in it.');
+    $('#seed').value = '';
+    /* existing items keep what people entered; only missing details are filled in */
+    for (const [id, { fillOnly, ...d }] of Object.entries(j)) {
+      if (!docs[id]) { if (!fillOnly) store.set(id, d); continue }
+      const miss = Object.fromEntries(Object.entries(d).filter(([k]) => docs[id][k] === undefined || docs[id][k] === '')); if (Object.keys(miss).length) store.patch(id, miss);
+    }
+    return }
   if (f.dataset.f === 'login') { const b = $('button', f); b.disabled = true; err.hidden = true; const m = await login($('#pass').value.trim()); b.disabled = false; if (m) say(m) }
 });
 
@@ -323,7 +400,7 @@ async function startFirebase(cfg){
     stop = S.onSnapshot(col, { includeMetadataChanges: true }, q => {
       docs = {}; q.forEach(d => { docs[d.id] = d.data() }); if (!q.metadata.fromCache) backed = true;
       strip(q.metadata.fromCache ? 'Showing the saved copy. Changes sync when you have a signal.' : '', true);
-      if (!$('#seed') || people().length) render();
+      if (!$('#seed')?.value) render();
     }, e => { $('#app').innerHTML = `<div class="gate"><h1>Can't open the plan</h1><p class="sub">${e.code === 'permission-denied' ? 'The Firestore rules are blocking this sign-in.' : esc(e.message)}</p></div>` });
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
