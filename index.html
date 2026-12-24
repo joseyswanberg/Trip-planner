@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Group Trip Planner</title>
+<!--HEAD-LINKS-->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Trip Planner">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<!--/HEAD-LINKS-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#121816);--card:light-dark(#fff,#1c2420);--ink:light-dark(#1f2a24,#e5ebe7);--mute:light-dark(#56645b,#a2afa7);--line:light-dark(#d3dbd4,#33403a);--acc:light-dark(#2f5d46,#86c4a1);--accink:light-dark(#fff,#0f2219);--done:light-dark(#e1efe6,#1f3a2c);--doneink:light-dark(#245239,#9fd8b6);--soon:light-dark(#fbefdc,#3b2b15);--sooni:light-dark(#8a4f0c,#f0c48a);--bad:light-dark(#a3271b,#f0a196)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Source Sans 3',system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:'Zilla Slab',ui-serif,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:18px 16px 60px}
+.demo{background:var(--soon);color:var(--sooni);font-size:14px;padding:8px 16px;text-align:center}
+.demo.off{background:var(--line);color:var(--ink)}
+header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{font-size:30px}
+.sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;border-bottom:1px solid var(--line);margin:14px -16px 16px;padding:0 10px}
+.tabs button{flex:1 1 auto;min-height:46px;padding:0 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-size:15px}
+.tabs [aria-selected=true]{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{display:grid;gap:10px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.grp{font:600 15px 'Source Sans 3',system-ui,sans-serif;color:var(--mute);margin:10px 0 0}
+.grp.soon{color:var(--sooni)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.it,.box{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.it{display:flex;align-items:center;gap:8px;padding:0 10px 0 0}
+.it .t{flex:1;background:none;border:0;text-align:left;padding:11px 0 11px 13px;min-height:52px;display:grid;align-content:center;overflow-wrap:anywhere}
+.it b{font-weight:600}small{font-size:14px;color:var(--mute);display:block}
+.it.dn b{text-decoration:line-through;color:var(--mute)}
+.box{padding:13px;display:grid;gap:8px}
+.box h3{font-size:19px}
+.box .big{font:700 21px 'Zilla Slab',ui-serif,Georgia,serif}
+.pill{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--line);white-space:nowrap}
+.pill.ok{background:var(--done);color:var(--doneink)}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex:none}
+.av.no{background:none!important;border:1.5px dashed var(--mute);color:var(--mute)}
+.avs{display:flex;gap:3px}
+.btn{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+.btn.dash{border:1.5px dashed var(--mute);background:none}
+.btn.bad{color:var(--bad)}
+.wide{width:100%}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 13px 0 8px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);display:flex;gap:7px;align-items:center}
+.chip.plain{padding:0 15px}
+.chip[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.ck{width:46px;min-height:50px;flex:none;background:none;border:0;display:grid;place-items:center;margin-right:-10px}
+.ck i{width:22px;height:22px;border:2px solid var(--mute);border-radius:6px;display:grid;place-items:center;font:700 14px/1 system-ui;color:transparent}
+.ck[aria-checked=true] i{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.opt{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;padding:7px 11px;border-radius:9px;border:1.5px solid var(--line);background:none}
+.opt[aria-pressed=true]{border-color:var(--acc)}
+.opt i{position:absolute;inset:0 auto 0 0;background:var(--done)}.opt span{position:relative}
+.empty{color:var(--mute);margin:0}
+.lnk{background:none;border:0;padding:10px 0;color:var(--acc);font-weight:600;text-align:left;min-height:44px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:auto}
+dialog::backdrop{background:#0009}
+@media(min-width:640px){dialog{margin:auto;border-radius:18px}}
+dialog form{padding:20px 16px 26px;display:grid;gap:14px}
+dialog h2{font-size:24px}
+label.f,fieldset{display:grid;gap:5px;font-weight:600;border:0;padding:0;margin:0}
+label.f input,label.f select,label.f textarea{font-weight:400;width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+textarea{min-height:90px;resize:vertical}
+label.c{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:400}
+label.c input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.err{color:var(--bad);margin:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:90vw;z-index:20}
+.gate{max-width:420px;margin:12vh auto 0;padding:0 16px;display:grid;gap:14px}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" role="status" hidden></div>
+<div id="app"><div class="gate"><h1>Opening the planner…</h1></div></div>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+/* Firebase settings go here. */
+window.FB_CONFIG = {
+  apiKey: "AIzaSyDjZgr332PSBypdaFUSIVXbY5t5b5go5K4",
+  authDomain: "trip-planner-844a5.firebaseapp.com",
+  projectId: "trip-planner-844a5",
+  storageBucket: "trip-planner-844a5.firebasestorage.app",
+  messagingSenderId: "782716852855",
+  appId: "1:782716852855:web:62c908b007178ba2098472"
+};
+window.SEED = null;
+</script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k, v){ try { localStorage.setItem(k, v) } catch {} }, del(k){ try { localStorage.removeItem(k) } catch {} } };
+const DEL = Symbol('delete');
+const GROUP_EMAIL = 'group@example.com';
+const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+const SYM = { EUR: '€', USD: '$', GBP: '£' };
+
+let docs = {}, store = null, signOut = null, backed = false;
+let me = LS.get('me'), tab = LS.get('tab') || 'bookings', who = null, pack = 'shared';
+
+/* ---------- money: whole cents, each currency kept separate ---------- */
+function cents(v){ const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN }
+function fmt(c, cur){ return SYM[cur] + (c % 100 ? (c / 100).toFixed(2) : c / 100) }
+function balances(expenses){
+  const out = {};
+  for (const e of expenses) {
+    const split = [...(e.split || [])].sort(); if (!split.length || !e.paidBy) continue;
+    const b = out[e.cur] ??= {};
+    b[e.paidBy] = (b[e.paidBy] || 0) + e.cents;
+    const base = Math.floor(e.cents / split.length); let extra = e.cents - base * split.length;
+    for (const p of split) { b[p] = (b[p] || 0) - base - (extra-- > 0 ? 1 : 0) }
+  }
+  return out;
+}
+function settle(b){
+  const owe = [], due = [], res = [];
+  for (const [p, v] of Object.entries(b)) if (v < 0) owe.push([p, -v]); else if (v > 0) due.push([p, v]);
+  const s = (x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1); owe.sort(s); due.sort(s);
+  for (let i = 0, j = 0; i < owe.length && j < due.length;) {
+    const m = Math.min(owe[i][1], due[j][1]); res.push({ from: owe[i][0], to: due[j][0], cents: m });
+    if (!(owe[i][1] -= m)) i++; if (!(due[j][1] -= m)) j++;
+  }
+  return res;
+}
+window.__money = { balances, settle, cents };
+
+/* ---------- data helpers ---------- */
+const all = k => Object.entries(docs).filter(([, d]) => d.kind === k).map(([id, d]) => ({ id, ...d })).sort((a, b) => (a.sort || 0) - (b.sort || 0) || (a.id < b.id ? -1 : 1));
+const people = () => all('person');
+const P = id => docs[id]?.kind === 'person' ? docs[id] : null;
+const nm = id => P(id)?.name || 'Someone';
+const av = (id, off) => { const p = P(id); return p ? `<span class="av${off ? ' no' : ''}" style="background:${/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#666'}" title="${esc(p.name)}" role="img" aria-label="${esc(p.name)}${off ? ', not yet' : ''}">${esc(p.name[0])}</span>` : '' };
+const isDone = b => b.each ? people().length > 0 && people().every(p => p.flightBooked) : !!b.booked;
+const monthName = m => { const [y, n] = m.split('-').map(Number); return new Date(y, n - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) };
+const trip = () => docs.trip || {};
+function toast(t){ const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600) }
+
+/* ---------- screens ---------- */
+const TABS = [['bookings', 'Bookings'], ['people', 'People'], ['packing', 'Packing'], ['money', 'Money'], ['votes', 'Votes']];
+const edit = (id, title, sub) => `<button class="t" data-a="edit" data-id="${esc(id)}"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+
+function bookingRow(b){
+  let r;
+  if (b.each) r = `<span class="avs">${people().map(p => av(p.id, !p.flightBooked)).join('')}</span>`;
+  else if (b.booked) r = `<span class="pill ok">Booked</span>${b.owner ? av(b.owner) : ''}`;
+  else if (b.owner) r = av(b.owner) + (b.owner === me ? `<button class="btn" data-a="booked" data-id="${esc(b.id)}">Mark booked</button>` : '');
+  else r = `<button class="btn dash" data-a="claim" data-id="${esc(b.id)}">Claim</button>`;
+  return `<div class="it">${edit(b.id, b.title, b.note)}${r}</div>`;
+}
+const V = {
+  bookings(){
+    const bs = all('booking'), done = bs.filter(isDone), todo = bs.filter(b => !isDone(b));
+    const now = new Date(), cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const by = {}; for (const b of todo) (by[b.due || 'zz'] ??= []).push(b);
+    return `<div class="row"><span class="sub">${done.length} of ${bs.length} booked</span><button class="btn" data-a="new" data-k="booking">Add booking</button></div>
+      <div class="bar"><i style="width:${bs.length ? done.length / bs.length * 100 : 0}%"></i></div>` +
+      Object.keys(by).sort().map((m, i) => `<h2 class="grp${i ? '' : ' soon'}">${m === 'zz' ? 'No date yet' : m < cur ? 'Overdue from ' + monthName(m) : 'By ' + monthName(m)}</h2>${by[m].map(bookingRow).join('')}`).join('') +
+      (done.length ? `<h2 class="grp">Done</h2>${done.map(bookingRow).join('')}` : '');
+  },
+  people(){
+    const ps = people(); if (!P(who)) who = P(me) ? me : ps[0]?.id; const p = P(who); if (!p) return '';
+    const mine = all('booking').filter(b => b.owner === who), gear = all('gear').filter(g => g.shared && g.owner === who);
+    const ex = all('expense'), bal = balances(ex), open = all('poll').filter(v => !v.closed && !v.votes?.[who]);
+    const paid = {}; for (const e of ex) if (e.paidBy === who && !e.payment) paid[e.cur] = (paid[e.cur] || 0) + e.cents;
+    const net = Object.entries(bal).map(([c, b]) => [c, b[who] || 0]).filter(x => x[1]);
+    return `<div class="chips">${ps.map(q => `<button class="chip" data-a="who" data-id="${esc(q.id)}" aria-pressed="${q.id === who}">${av(q.id)}${esc(q.name)}</button>`).join('')}</div>
+      <section class="box"><div class="row"><h3>Flight</h3><span class="pill${p.flightBooked ? ' ok' : ''}">${p.flightBooked ? 'Booked' : 'Not booked'}</span></div>
+        <span class="big">${esc(p.route || 'Route not set')}</span><small>${esc(p.flight || '')}</small>
+        <button class="btn" data-a="edit" data-id="${esc(who)}">Edit flight</button></section>
+      <section class="box"><h3>Bookings</h3>${mine.map(b => `<div class="row"><span>${esc(b.title)}</span><span class="pill${b.booked ? ' ok' : ''}">${b.booked ? 'Booked' : b.due ? 'By ' + esc(monthName(b.due)) : 'To do'}</span></div>`).join('') || '<p class="empty">Nothing claimed yet.</p>'}</section>
+      <section class="box"><h3>Bringing for the group</h3>${gear.map(g => `<div class="row"><span>${esc(g.title)}</span><span class="pill${g.packed?.[who] ? ' ok' : ''}">${g.packed?.[who] ? 'Packed' : 'Not packed'}</span></div>`).join('') || '<p class="empty">No shared gear claimed yet.</p>'}</section>
+      <section class="box"><h3>Money</h3><div class="row"><span>Paid for the group</span><b>${Object.entries(paid).map(([c, v]) => fmt(v, c)).join(' + ') || 'Nothing yet'}</b></div>
+        ${net.map(([c, v]) => `<div class="row"><span>${v > 0 ? 'Is owed' : 'Owes'}</span><b>${fmt(Math.abs(v), c)}</b></div>`).join('')}</section>
+      ${open.length ? `<section class="box"><h3>Still to vote on</h3>${open.map(v => `<span>${esc(v.title)}</span>`).join('')}<button class="btn" data-a="tab" data-id="votes">Go to votes</button></section>` : ''}`;
+  },
+  packing(){
+    const g = all('gear'), seg = `<div class="chips"><button class="chip plain" data-a="pack" data-id="shared" aria-pressed="${pack === 'shared'}">For the group</button><button class="chip plain" data-a="pack" data-id="mine" aria-pressed="${pack === 'mine'}">My list</button></div>`;
+    const tick = (x, on) => `<button class="ck" data-a="tick" data-id="${esc(x.id)}" role="checkbox" aria-checked="${!!on}" aria-label="Packed: ${esc(x.title)}"><i>✓</i></button>`;
+    if (pack === 'shared') return seg + `<p class="sub">One per group. Claim what you'll carry.</p>` + g.filter(x => x.shared).map(x => {
+      const on = x.packed?.[x.owner];
+      return `<div class="it${on ? ' dn' : ''}">${edit(x.id, x.title, x.note)}${x.owner ? av(x.owner) + (x.owner === me ? tick(x, on) : on ? '<span class="pill ok">Packed</span>' : '') : `<button class="btn dash" data-a="claim" data-id="${esc(x.id)}">Claim</button>`}</div>`;
+    }).join('') + `<button class="btn" data-a="new" data-k="gear">Add shared item</button>`;
+    const m = g.filter(x => !x.shared && x.owner === me), secs = {}; for (const x of m) (secs[x.section || 'Other'] ??= []).push(x);
+    const n = m.filter(x => x.packed?.[me]).length;
+    return seg + (m.length ? `<p class="sub">${n} of ${m.length} packed</p><div class="bar"><i style="width:${n / m.length * 100}%"></i></div>` + Object.entries(secs).map(([s, xs]) => `<h2 class="grp">${esc(s)}</h2>` + xs.map(x => `<div class="it${x.packed?.[me] ? ' dn' : ''}">${edit(x.id, x.title, x.note)}${tick(x, x.packed?.[me])}</div>`).join('')).join('')
+      : `<section class="box"><h3>Your list is empty</h3><p class="empty">Start from the trip's packing list, then change it to suit you.</p>${trip().packList?.length ? '<button class="btn pri" data-a="template">Use the trip packing list</button>' : ''}</section>`) + `<button class="btn" data-a="new" data-k="mygear">Add to my list</button>`;
+  },
+  money(){
+    const ex = all('expense'), bal = balances(ex), lines = Object.entries(bal).flatMap(([c, b]) => settle(b).map(s => ({ ...s, cur: c })));
+    return `<section class="box"><h3>Who owes whom</h3>${lines.map(s => `<div class="row"><span>${av(s.from)} ${esc(nm(s.from))} owes ${esc(nm(s.to))} <b>${fmt(s.cents, s.cur)}</b></span><button class="btn" data-a="settle" data-from="${esc(s.from)}" data-to="${esc(s.to)}" data-c="${s.cents}" data-cur="${s.cur}">Settle</button></div>`).join('') || '<p class="empty">Everyone is even.</p>'}</section>
+      <button class="btn pri" data-a="new" data-k="expense">Add expense</button>
+      ${ex.length ? '<h2 class="grp">History</h2>' : ''}${ex.slice().reverse().map(e => `<div class="it">${edit(e.id, e.payment ? `${nm(e.paidBy)} paid ${nm(e.split[0])} back` : e.title, e.payment ? 'Settle-up' : `${nm(e.paidBy)} paid · split ${e.split.length === people().length ? 'by everyone' : e.split.map(nm).join(', ')}`)}<b>${fmt(e.cents, e.cur)}</b></div>`).join('')}`;
+  },
+  votes(){
+    const ps = people();
+    return all('poll').map(v => { const vs = Object.entries(v.votes || {}).filter(([p]) => P(p));
+      return `<section class="box"><div class="row"><h3>${esc(v.title)}</h3><button class="btn" data-a="edit" data-id="${esc(v.id)}">Edit</button></div><small>${v.closed ? 'Voting closed' : `${vs.length} of ${ps.length} voted`}</small>
+      ${(v.options || []).map(o => { const w = vs.filter(x => x[1] === o.id); return `<button class="opt" data-a="vote" data-id="${esc(v.id)}" data-o="${esc(o.id)}" aria-pressed="${v.votes?.[me] === o.id}"${v.closed ? ' disabled' : ''}><i style="width:${ps.length ? w.length / ps.length * 100 : 0}%"></i><span>${esc(o.text)}</span><span class="avs">${w.map(x => av(x[0])).join('')}</span></button>` }).join('')}</section>` }).join('') + `<button class="btn" data-a="new" data-k="poll">Add a vote</button>`;
+  }
+};
+function render(){
+  const app = $('#app');
+  if (!store) return;
+  if (!people().length) {
+    app.innerHTML = backed ? `<form class="gate" data-f="import"><h1>Set up the planner</h1><p class="sub">Paste the starter plan here. Only one person needs to do this, once.</p><label class="f">Starter plan<textarea id="seed" rows="8" required></textarea></label><p class="err" hidden></p><button class="btn pri">Load the plan</button></form>` : `<div class="gate"><h1>Loading the plan…</h1><p class="sub">This needs a signal the first time.</p></div>`;
+    return;
+  }
+  if (!P(me)) {
+    app.innerHTML = `<div class="gate"><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">Who's using this phone?</p>${people().map(p => `<button class="btn" style="display:flex;gap:10px;align-items:center" data-a="iam" data-id="${esc(p.id)}">${av(p.id)}${esc(p.name)}</button>`).join('')}</div>`; return;
+  }
+  let days = ''; if (/^\d{4}-\d\d-\d\d$/.test(trip().start || '')) { const [y, m, d] = trip().start.split('-').map(Number), t = new Date(); const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); if (n > 0) days = ` · ${n} day${n === 1 ? '' : 's'} to go` }
+  if (!V[tab]) tab = 'bookings';
+  app.innerHTML = `<div class="wrap"><header><div><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">${esc(trip().dates || '')}${days}</p></div><button class="chip" data-a="menu" aria-label="Settings for ${esc(nm(me))}">${av(me)}${esc(nm(me))}</button></header>
+    <nav class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-id="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</nav><main>${V[tab]()}</main></div>`;
+}
+
+/* ---------- forms ---------- */
+const sel = (n, l, v, opts) => `<label class="f">${l}<select id="f-${n}" name="${n}">${opts.map(([k, t]) => `<option value="${esc(k)}"${k === (v || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const inp = (n, l, v, x = '') => `<label class="f">${l}<input id="f-${n}" name="${n}" value="${esc(v)}" ${x}></label>`;
+const chk = (n, l, v, val = 'on') => `<label class="c"><input type="checkbox" name="${n}" value="${esc(val)}"${v ? ' checked' : ''}>${l}</label>`;
+const pOpts = none => [...(none ? [['', none]] : []), ...people().map(p => [p.id, p.name])];
+let saving = null, removing = null;
+function sheet(title, body, save, del, label = 'Save'){
+  saving = save; removing = del;
+  $('#dlg').innerHTML = `<form><div class="row"><h2>${esc(title)}</h2><button type="button" class="btn" data-a="close">Cancel</button></div>${body}<p class="err" role="alert" hidden></p><button class="btn pri wide">${label}</button>${del ? '<button type="button" class="btn bad wide" data-a="del">Delete</button>' : ''}</form>`;
+  $('#dlg').showModal();
+}
+const F = {
+  booking(id, d = {}){ sheet(id ? 'Edit booking' : 'Add booking', inp('title', 'What', d.title, 'required maxlength=80') + inp('note', 'Details', d.note, 'maxlength=160') + inp('due', 'Book by (month)', d.due, 'type=month placeholder=2027-03 pattern="\\d{4}-\\d{2}"') + (d.each ? '' : sel('owner', 'Who has it', d.owner, pOpts('Unclaimed')) + chk('booked', 'Booked', d.booked)),
+    f => { const o = { title: f.get('title').trim(), note: f.get('note').trim(), due: f.get('due') }; if (!d.each) Object.assign(o, { owner: f.get('owner'), booked: f.has('booked') }); put(id, 'booking', o) }, id) },
+  gear(id, d = {}, mine){ mine ||= id && !d.shared; sheet(id ? 'Edit item' : mine ? 'Add to my list' : 'Add shared item', inp('title', 'Item', d.title, 'required maxlength=80') + inp('note', 'Note', d.note, 'maxlength=120') + (mine ? '' : sel('owner', 'Who brings it', d.owner, pOpts('Unclaimed'))),
+    f => put(id, 'gear', { title: f.get('title').trim(), note: f.get('note').trim(), shared: !mine, owner: mine ? (d.owner || me) : f.get('owner'), ...(id ? {} : { section: mine ? 'Added' : '' }) }), id) },
+  expense(id, d = {}){
+    if (d.payment) return sheet('Settle-up payment', `<p class="sub">${esc(nm(d.paidBy))} paid ${esc(nm(d.split[0]))} ${fmt(d.cents, d.cur)}.</p>`, () => {}, id, 'Close');
+    const sp = d.split || people().map(p => p.id);
+    sheet(id ? 'Edit expense' : 'Add expense', inp('title', 'What for', d.title, 'required maxlength=80') + inp('amt', 'Amount', d.cents ? (d.cents / 100).toFixed(2) : '', 'required inputmode=decimal') + sel('cur', 'Currency', d.cur || 'EUR', [['EUR', 'Euros (€)'], ['USD', 'US dollars ($)'], ['GBP', 'Pounds (£)']]) + sel('paidBy', 'Paid by', d.paidBy || me, pOpts()) + `<fieldset><legend>Split evenly between</legend>${people().map(p => chk('split', esc(p.name), sp.includes(p.id), p.id)).join('')}</fieldset>`,
+      f => { const c = cents(f.get('amt')), s = f.getAll('split'); if (!(c > 0)) return 'Enter an amount above zero, like 42.50.'; if (!s.length) return 'Pick at least one person to split it with.'; put(id, 'expense', { title: f.get('title').trim(), cents: c, cur: f.get('cur'), paidBy: f.get('paidBy'), split: s }) }, id) },
+  poll(id, d = {}){ sheet(id ? 'Edit vote' : 'Add a vote', inp('title', 'Question', d.title, 'required maxlength=100') + `<label class="f">Choices, one per line<textarea id="f-opts" name="opts" rows="5" required>${esc((d.options || []).map(o => o.text).join('\n'))}</textarea></label>` + (id ? chk('closed', 'Voting closed', d.closed) : ''),
+    f => { const t = [...new Set(f.get('opts').split('\n').map(x => x.trim()).filter(Boolean))]; if (t.length < 2) return 'Add at least two choices.';
+      const old = d.options || [], same = t.length === old.length, used = new Set();
+      const options = t.map((x, i) => { let o = old.find(q => q.text === x); if (!o && same && !t.includes(old[i].text)) o = old[i]; if (o && !used.has(o.id)) { used.add(o.id); return { id: o.id, text: x } } return { id: uid(), text: x } });
+      put(id, 'poll', { title: f.get('title').trim(), options, closed: f.has('closed') }) }, id) },
+  person(id, d){ sheet(d.name + "'s flight", inp('route', 'Route', d.route, 'maxlength=60') + inp('flight', 'Airline, flight number, times', d.flight, 'maxlength=160') + chk('flightBooked', 'Booked', d.flightBooked), f => put(id, 'person', { route: f.get('route').trim(), flight: f.get('flight').trim(), flightBooked: f.has('flightBooked') })) }
+};
+function put(id, kind, o){
+  if (id) { if (!docs[id]) { toast('Someone deleted that while you were editing.'); return } store.patch(id, o) }
+  else store.set(uid(), { kind, sort: Date.now(), ...o });
+}
+
+/* ---------- actions ---------- */
+const A = {
+  tab(d){ tab = d.id; LS.set('tab', tab); if (tab === 'people') who = me; render(); scrollTo(0, 0) },
+  who(d){ who = d.id; render() }, pack(d){ pack = d.id; render() },
+  iam(d){ me = d.id; who = me; LS.set('me', me); render() },
+  claim(d){ store.patch(d.id, { owner: me }); toast("It's yours") },
+  booked(d){ store.patch(d.id, { booked: true }); toast('Marked booked') },
+  tick(d){ store.patch(d.id, { ['packed.' + me]: docs[d.id].packed?.[me] ? DEL : true }) },
+  vote(d){ store.patch(d.id, { ['votes.' + me]: docs[d.id].votes?.[me] === d.o ? DEL : d.o }) },
+  template(){ trip().packList.forEach((t, i) => store.set(uid() + i, { kind: 'gear', shared: false, owner: me, sort: i, ...t })) },
+  edit(d){ const x = docs[d.id]; if (x) F[x.kind]?.(d.id, x) },
+  new(d){ d.k === 'mygear' ? F.gear(null, {}, true) : F[d.k](null) },
+  settle(d){ sheet('Settle up', `<p>Record that ${esc(nm(d.from))} paid ${esc(nm(d.to))} <b>${fmt(+d.c, d.cur)}</b>? Send the money itself by Venmo, Wise or cash.</p>`, () => put(null, 'expense', { payment: true, title: 'Settle-up', paidBy: d.from, split: [d.to], cents: +d.c, cur: d.cur }), null, 'Record payment') },
+  menu(){ sheet('Settings', `<button type="button" class="btn" data-a="switch">Switch person</button><button type="button" class="btn" data-a="backup">Copy a backup of the plan</button>${signOut ? '<button type="button" class="btn" data-a="out">Sign out on this phone</button>' : ''}`, () => {}, null, 'Done') },
+  switch(){ $('#dlg').close(); me = null; LS.del('me'); render() },
+  async backup(){ try { await navigator.clipboard.writeText(JSON.stringify(docs)); toast('Backup copied') } catch { toast("Couldn't copy on this phone") } },
+  out(){ $('#dlg').close(); signOut() },
+  close(){ $('#dlg').close() },
+  del(d, el){ if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; return } const id = removing; $('#dlg').close(); store.del(id); toast('Deleted') }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b) });
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, err = $('.err', f); const say = m => { err.textContent = m; err.hidden = false };
+  if (f.closest('dialog')) { const m = saving(new FormData(f)); if (m) say(m); else $('#dlg').close(); return }
+  if (f.dataset.f === 'import') { let j; try { j = JSON.parse($('#seed').value.replace(/[\u201c\u201d]/g, '"')) } catch { return say("That isn't the whole plan. Copy all of it, from the first { to the last }.") } if (!j || !Object.values(j).some(x => x?.kind === 'person')) return say('That text has no travelers in it.'); for (const [id, d] of Object.entries(j)) store.set(id, d); return }
+  if (f.dataset.f === 'login') { const b = $('button', f); b.disabled = true; err.hidden = true; const m = await login($('#pass').value.trim()); b.disabled = false; if (m) say(m) }
+});
+
+/* ---------- storage ---------- */
+function apply(d, o){ for (const [k, v] of Object.entries(o)) { const p = k.split('.'); let t = d; while (p.length > 1) t = t[p.shift()] ??= {}; v === DEL ? delete t[p[0]] : t[p[0]] = v } }
+let login = null;
+const strip = (t, off) => { const e = $('#demo'); e.textContent = t; e.className = 'demo' + (off ? ' off' : ''); e.hidden = !t };
+function startDemo(){
+  strip('Preview: tap anything. Changes reset when you close it.');
+  docs = JSON.parse(JSON.stringify(window.SEED || {})); backed = true;
+  store = { set(id, d){ docs[id] = d; render() }, patch(id, o){ apply(docs[id], o); render() }, del(id){ delete docs[id]; render() } };
+  render();
+}
+function loginScreen(){ store = null; $('#app').innerHTML = `<form class="gate" data-f="login"><h1>Trip planner</h1><label class="f">Group passcode<input id="pass" type="password" autocomplete="current-password" required></label><p class="err" role="alert" hidden></p><button class="btn pri">Open the planner</button></form>` }
+async function startFirebase(cfg){
+  let X, U, S;
+  try { [X, U, S] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(FB + `firebase-${m}.js`))) }
+  catch { $('#app').innerHTML = `<div class="gate"><h1>No connection</h1><p class="sub">The planner needs a signal the first time it opens. Reconnect, then reopen it.</p></div>`; return }
+  const fb = X.initializeApp(cfg), auth = U.getAuth(fb);
+  const db = S.initializeFirestore(fb, { localCache: S.persistentLocalCache({ tabManager: S.persistentMultipleTabManager() }) });
+  const col = S.collection(db, 'planner'), ref = id => S.doc(col, id);
+  const bad = e => toast(e.code === 'permission-denied' ? 'That change was refused. Check the Firestore rules.' : "That change didn't save. Try again.");
+  const conv = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === DEL ? S.deleteField() : v]));
+  /* writes show at once and sync when there is a signal, so they are not awaited */
+  const live = { set: (id, d) => { S.setDoc(ref(id), d).catch(bad) }, patch: (id, o) => { S.updateDoc(ref(id), conv(o)).catch(bad) }, del: id => { S.deleteDoc(ref(id)).catch(bad) } };
+  let stop = null;
+  login = async p => { try { await U.signInWithEmailAndPassword(auth, GROUP_EMAIL, p); return '' } catch (e) { return e.code === 'auth/network-request-failed' ? 'No connection. Try again when you have a signal.' : e.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes.' : /invalid-credential|wrong-password|user-not-found/.test(e.code) ? "That passcode didn't work." : 'Sign-in failed: ' + (e.code || e.message) } };
+  signOut = () => U.signOut(auth);
+  U.onAuthStateChanged(auth, u => {
+    stop?.(); stop = null; docs = {}; backed = false; if (!u) return loginScreen();
+    store = live; render();
+    stop = S.onSnapshot(col, { includeMetadataChanges: true }, q => {
+      docs = {}; q.forEach(d => { docs[d.id] = d.data() }); if (!q.metadata.fromCache) backed = true;
+      strip(q.metadata.fromCache ? 'Showing the saved copy. Changes sync when you have a signal.' : '', true);
+      if (!$('#seed') || people().length) render();
+    }, e => { $('#app').innerHTML = `<div class="gate"><h1>Can't open the plan</h1><p class="sub">${e.code === 'permission-denied' ? 'The Firestore rules are blocking this sign-in.' : esc(e.message)}</p></div>` });
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.FB_CONFIG ? startFirebase(window.FB_CONFIG) : startDemo();
+}
+</script>
+</body>
+</html>
