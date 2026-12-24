@@ -12,8 +12,8 @@ self.addEventListener('fetch', e => {
   const { request } = e, url = new URL(request.url);
   if (request.method !== 'GET') return;
   if (request.mode === 'navigate') {
-    /* newest page when online, saved page when not */
-    e.respondWith(fetch(request).then(r => keep('./', r)).catch(() => caches.match('./')));
+    /* always ask for the newest page when online, saved page when not */
+    e.respondWith(fetch(request, { cache: 'no-cache' }).then(r => keep('./', r)).catch(() => caches.match('./')));
   } else if (url.href.startsWith(FB) || url.hostname === 'fonts.gstatic.com' || url.hostname === 'fonts.googleapis.com' || url.origin === location.origin) {
     e.respondWith(caches.match(request).then(hit => hit || fetch(request).then(r => keep(request, r))));
   }

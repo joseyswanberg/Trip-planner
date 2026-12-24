@@ -124,7 +124,7 @@ const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const SYM = { EUR: '€', USD: '$', GBP: '£' };
 
 let docs = {}, store = null, signOut = null, backed = false;
-let me = LS.get('me'), tab = LS.get('tab') || 'days', who = null, openDay, pack = 'shared';
+let me = LS.get('me'), tab = LS.get('tab') || 'bookings', who = null, openDay, pack = 'shared';
 
 /* ---------- money: whole cents, each currency kept separate ---------- */
 function cents(v){ const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN }
@@ -164,7 +164,7 @@ const trip = () => docs.trip || {};
 function toast(t){ const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600) }
 
 /* ---------- screens ---------- */
-const TABS = [['days', 'Itinerary'], ['bookings', 'Bookings'], ['people', 'People'], ['packing', 'Packing'], ['money', 'Money'], ['votes', 'Votes']];
+const TABS = [['bookings', 'Bookings'], ['votes', 'Votes'], ['packing', 'Packing'], ['money', 'Money'], ['people', 'People'], ['days', 'Itinerary']];
 const edit = (id, title, sub) => `<button class="t" data-a="edit" data-id="${esc(id)}"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 
 function bookingRow(b){
@@ -277,7 +277,7 @@ function render(){
     app.innerHTML = `<div class="gate"><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">Who's using this phone?</p>${people().map(p => `<button class="btn" style="display:flex;gap:10px;align-items:center" data-a="iam" data-id="${esc(p.id)}">${av(p.id)}${esc(p.name)}</button>`).join('')}</div>`; return;
   }
   let days = ''; if (/^\d{4}-\d\d-\d\d$/.test(trip().start || '')) { const [y, m, d] = trip().start.split('-').map(Number), t = new Date(); const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); if (n > 0) days = ` · ${n} day${n === 1 ? '' : 's'} to go` }
-  if (!V[tab]) tab = 'days';
+  if (!V[tab]) tab = 'bookings';
   app.innerHTML = `<div class="wrap"><header><div><h1>${esc(trip().title || 'Trip planner')}</h1><p class="sub">${esc(trip().dates || '')}${days}</p></div><button class="chip" data-a="menu" aria-label="Settings for ${esc(nm(me))}">${av(me)}${esc(nm(me))}</button></header>
     <nav class="tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-a="tab" data-id="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</nav><main>${V[tab]()}</main></div>`;
 }
