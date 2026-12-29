@@ -65,6 +65,10 @@ main{display:grid;gap:10px}
 .ck[aria-checked=true] i{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .opt{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;padding:7px 11px;border-radius:9px;border:1.5px solid var(--line);background:none}
 .opt[aria-pressed=true]{border-color:var(--acc)}
+.optr{display:flex;gap:8px;align-items:stretch}.optr .opt{flex:1;width:auto}
+.info{flex:none;display:grid;place-items:center;min-width:64px;padding:0 10px;border-radius:9px;border:1px solid var(--line);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none}
+.och{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;font-weight:400}
+.och input{width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
 .opt i{position:absolute;inset:0 auto 0 0;background:var(--done)}.opt span{position:relative}
 .day{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .dayh{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:12px 13px;min-height:64px}
@@ -183,6 +187,8 @@ const stopsOn = date => all('stop').filter(s => s.day === date);
 const clock = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}` };
 const stayOn = date => all('booking').filter(b => b.date && b.until && b.date <= date && date < b.until);
 const dayBookings = d => all('booking').filter(b => (b.date && (b.date === d.date || (b.until && b.date <= d.date && d.date < b.until))) || d.links?.includes(b.id));
+/* only web addresses are ever turned into links */
+function webLink(v){ v = String(v ?? '').trim(); if (!v) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !/\s/.test(v) ? u.href : null } catch { return null } }
 function leader(v){ if (!v) return ''; const n = {}; for (const [p, o] of Object.entries(v.votes || {})) if (P(p)) n[o] = (n[o] || 0) + 1;
   const top = Math.max(0, ...Object.values(n)); if (!top) return 'No votes yet'; const w = (v.options || []).filter(o => n[o.id] === top).map(o => o.text); return w.length > 1 ? `Tied: ${w.join(', ')}` : `Leading: ${w[0]} (${top} vote${top > 1 ? 's' : ''})` }
 const voteRow = v => `<button class="it" data-a="tab" data-id="votes" style="width:100%;text-align:left;padding:10px 13px"><span style="flex:1"><b>Vote: ${esc(v.title)}</b><small>${esc(leader(v))}${v.closed ? ' · closed' : ''}</small></span><span aria-hidden="true">›</span></button>`;
@@ -263,7 +269,7 @@ const V = {
     const ps = people();
     return all('poll').map(v => { const vs = Object.entries(v.votes || {}).filter(([p]) => P(p));
       return `<section class="box"><div class="row"><h3>${esc(v.title)}</h3><button class="btn" data-a="edit" data-id="${esc(v.id)}">Edit</button></div><small>${v.closed ? 'Voting closed' : `${vs.length} of ${ps.length} voted`}</small>
-      ${(v.options || []).map(o => { const w = vs.filter(x => x[1] === o.id); return `<button class="opt" data-a="vote" data-id="${esc(v.id)}" data-o="${esc(o.id)}" aria-pressed="${v.votes?.[me] === o.id}"${v.closed ? ' disabled' : ''}><i style="width:${ps.length ? w.length / ps.length * 100 : 0}%"></i><span>${esc(o.text)}</span><span class="avs">${w.map(x => av(x[0])).join('')}</span></button>` }).join('')}</section>` }).join('') + `<button class="btn" data-a="new" data-k="poll">Add a vote</button>`;
+      ${(v.options || []).map(o => { const w = vs.filter(x => x[1] === o.id); const u = webLink(o.url); return `<div class="optr"><button class="opt" data-a="vote" data-id="${esc(v.id)}" data-o="${esc(o.id)}" aria-pressed="${v.votes?.[me] === o.id}"${v.closed ? ' disabled' : ''}><i style="width:${ps.length ? w.length / ps.length * 100 : 0}%"></i><span>${esc(o.text)}</span><span class="avs">${w.map(x => av(x[0])).join('')}</span></button>${u ? `<a class="info" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="More about ${esc(o.text)}">Info</a>` : ''}</div>` }).join('')}</section>` }).join('') + `<button class="btn" data-a="new" data-k="poll">Add a vote</button>`;
   }
 };
 function render(){
@@ -293,6 +299,16 @@ function sheet(title, body, save, del, label = 'Save'){
   $('#dlg').innerHTML = `<form><div class="row"><h2>${esc(title)}</h2><button type="button" class="btn" data-a="close">Cancel</button></div>${body}<p class="err" role="alert" hidden></p><button class="btn pri wide">${label}</button>${del ? '<button type="button" class="btn bad wide" data-a="del">Delete</button>' : ''}</form>`;
   $('#dlg').showModal();
 }
+/* one choice in the vote form; clearing its name removes it */
+const choice = (o = {}) => `<div class="och"><input type="hidden" name="oid" value="${esc(o.id)}"><input name="otext" value="${esc(o.text)}" placeholder="Choice" aria-label="Choice" maxlength="100"><input name="ourl" value="${esc(o.url)}" placeholder="Link (optional)" aria-label="Link for this choice" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+/* pasting "name, then link" lines into any choice fills in the matching choices and adds new ones */
+function pasteChoices(t, at){
+  const got = []; for (const l of t.split(/\r?\n/).map(x => x.trim()).filter(Boolean)) { const m = l.match(/^(.*?)[\s|:–-]*(https?:\/\/\S+)$/i); if (!m) got.push([l, '']); else if (m[1]) got.push([m[1], m[2]]); else if (got.length) got.at(-1)[1] = m[2]; else $('[name=ourl]', at).value = m[2] }
+  for (const [name, url] of got) { const rows = [...document.querySelectorAll('.och')], val = r => $('[name=otext]', r).value.trim();
+    let r = rows.find(x => val(x).toLowerCase() === name.toLowerCase()) || rows.find(x => !val(x) && !$('[name=ourl]', x).value);
+    if (!r) { $('#chs').insertAdjacentHTML('beforeend', choice()); r = $('#chs').lastElementChild }
+    if (!val(r)) $('[name=otext]', r).value = name; if (url) $('[name=ourl]', r).value = url }
+}
 const F = {
   booking(id, d = {}){ sheet(id ? 'Edit booking' : 'Add booking', inp('title', 'What', d.title, 'required maxlength=80') + inp('note', 'Details', d.note, 'maxlength=160') + inp('due', 'Book by (month)', d.due, 'type=month placeholder=2027-03 pattern="\\d{4}-\\d{2}"') + inp('date', 'Trip date, or check-in', d.date, 'type=date') + inp('until', 'Check-out, for stays only', d.until, 'type=date') + (d.each ? '' : sel('owner', 'Who has it', d.owner, pOpts('Unclaimed')) + chk('booked', 'Booked', d.booked)),
     f => { const o = { title: f.get('title').trim(), note: f.get('note').trim(), due: f.get('due'), date: f.get('date'), until: f.get('until') }; if (o.until && (!o.date || o.until <= o.date)) return 'Check-out needs to be after check-in.'; if (!d.each) Object.assign(o, { owner: f.get('owner'), booked: f.has('booked') }); put(id, 'booking', o) }, id) },
@@ -311,10 +327,14 @@ const F = {
       f => { const day = f.get('day'), list = stopsOn(day).filter(s => s.id !== id), a = f.get('after'), o = { title: f.get('title').trim(), time: f.get('time'), note: f.get('note').trim(), day };
         if (!id || day !== d.day || a !== prev) { let k = day !== d.day ? list.length - 1 : a === 'first' ? -1 : list.findIndex(s => s.id === a); const lo = list[k]?.sort, hi = list[k + 1]?.sort; o.sort = lo === undefined ? (hi === undefined ? 0 : hi - 1) : hi === undefined ? lo + 1 : (lo + hi) / 2 }
         openDay = day; put(id, 'stop', o) }, id) },
-  poll(id, d = {}){ sheet(id ? 'Edit vote' : 'Add a vote', inp('title', 'Question', d.title, 'required maxlength=100') + `<label class="f">Choices, one per line<textarea id="f-opts" name="opts" rows="5" required>${esc((d.options || []).map(o => o.text).join('\n'))}</textarea></label>` + (id ? chk('closed', 'Voting closed', d.closed) : ''),
-    f => { const t = [...new Set(f.get('opts').split('\n').map(x => x.trim()).filter(Boolean))]; if (t.length < 2) return 'Add at least two choices.';
-      const old = d.options || [], same = t.length === old.length, used = new Set();
-      const options = t.map((x, i) => { let o = old.find(q => q.text === x); if (!o && same && !t.includes(old[i].text)) o = old[i]; if (o && !used.has(o.id)) { used.add(o.id); return { id: o.id, text: x } } return { id: uid(), text: x } });
+  poll(id, d = {}){ sheet(id ? 'Edit vote' : 'Add a vote', inp('title', 'Question', d.title, 'required maxlength=100') + `<fieldset><legend>Choices</legend><div id="chs" style="display:grid;gap:10px">${(d.options?.length ? d.options : [{}, {}]).map(choice).join('')}</div></fieldset><button type="button" class="btn" data-a="addch">Add a choice</button>` + (id ? chk('closed', 'Voting closed', d.closed) : ''),
+    f => { const ids = f.getAll('oid'), urls = f.getAll('ourl'), options = [], seen = new Set();
+      for (const [i, x] of f.getAll('otext').entries()) { const text = x.trim(), url = webLink(urls[i]);
+        if (!text) { if (urls[i].trim()) return 'One link has no choice name above it.'; continue }
+        if (url === null) return `The link for "${text}" isn't a web address.`;
+        if (seen.has(text)) return `"${text}" is listed twice.`;
+        seen.add(text); options.push({ id: ids[i] || uid(), text, ...(url ? { url } : {}) }) }
+      if (options.length < 2) return 'Add at least two choices.';
       put(id, 'poll', { title: f.get('title').trim(), options, closed: f.has('closed') }) }, id) },
   person(id, d){ sheet(d.name + "'s flight", inp('route', 'Route', d.route, 'maxlength=60') + inp('flight', 'Airline, flight number, times', d.flight, 'maxlength=160') + chk('flightBooked', 'Booked', d.flightBooked), f => put(id, 'person', { route: f.get('route').trim(), flight: f.get('flight').trim(), flightBooked: f.has('flightBooked') })) }
 };
@@ -344,10 +364,12 @@ const A = {
   switch(){ $('#dlg').close(); me = null; LS.del('me'); render() },
   async backup(){ try { await navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(Object.entries(docs).filter(([, d]) => d.kind !== 'map')))); toast('Backup copied') } catch { toast("Couldn't copy on this phone") } },
   out(){ $('#dlg').close(); signOut() },
+  addch(){ $('#chs').insertAdjacentHTML('beforeend', choice()); $('[name=otext]', $('#chs').lastElementChild).focus() },
   close(){ $('#dlg').close() },
   del(d, el){ if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; return } const id = removing; $('#dlg').close(); store.del(id); toast('Deleted') }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b) });
+document.addEventListener('paste', e => { if (e.target.name !== 'otext') return; const t = e.clipboardData?.getData('text/plain') || ''; if (!/\n|https?:\/\//i.test(t.trim())) return; e.preventDefault(); pasteChoices(t, e.target.closest('.och')) });
 $('#mapdlg').addEventListener('close', () => { $('#mapdlg').innerHTML = '' });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'mapfile' || !e.target.files[0]) return;
