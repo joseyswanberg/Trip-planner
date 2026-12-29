@@ -65,7 +65,7 @@ main{display:grid;gap:10px}
 .ck[aria-checked=true] i{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .opt{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:50px;text-align:left;padding:7px 11px;border-radius:9px;border:1.5px solid var(--line);background:none}
 .opt[aria-pressed=true]{border-color:var(--acc)}
-.optr{display:flex;gap:8px;align-items:stretch}.optr .opt{flex:1;width:auto}
+.opt .avs{flex:none}.optr{display:flex;gap:8px;align-items:stretch}.optr .opt{flex:1;width:auto}
 .info{flex:none;display:grid;place-items:center;min-width:64px;padding:0 10px;border-radius:9px;border:1px solid var(--line);color:var(--acc);font-weight:600;font-size:15px;text-decoration:none}
 .och{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;font-weight:400}
 .och input{width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
@@ -269,7 +269,7 @@ const V = {
     const ps = people();
     return all('poll').map(v => { const vs = Object.entries(v.votes || {}).filter(([p]) => P(p));
       return `<section class="box"><div class="row"><h3>${esc(v.title)}</h3><button class="btn" data-a="edit" data-id="${esc(v.id)}">Edit</button></div><small>${v.closed ? 'Voting closed' : `${vs.length} of ${ps.length} voted`}</small>
-      ${(v.options || []).map(o => { const w = vs.filter(x => x[1] === o.id); const u = webLink(o.url); return `<div class="optr"><button class="opt" data-a="vote" data-id="${esc(v.id)}" data-o="${esc(o.id)}" aria-pressed="${v.votes?.[me] === o.id}"${v.closed ? ' disabled' : ''}><i style="width:${ps.length ? w.length / ps.length * 100 : 0}%"></i><span>${esc(o.text)}</span><span class="avs">${w.map(x => av(x[0])).join('')}</span></button>${u ? `<a class="info" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="More about ${esc(o.text)}">Info</a>` : ''}</div>` }).join('')}</section>` }).join('') + `<button class="btn" data-a="new" data-k="poll">Add a vote</button>`;
+      ${(v.options || []).map(o => { const w = vs.filter(x => x[1] === o.id); const u = webLink(o.url); return `<div class="optr"><button class="opt" data-a="vote" data-id="${esc(v.id)}" data-o="${esc(o.id)}" aria-pressed="${v.votes?.[me] === o.id}"${v.closed ? ' disabled' : ''}><i style="width:${ps.length ? w.length / ps.length * 100 : 0}%"></i><span>${esc(o.text)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span><span class="avs">${w.map(x => av(x[0])).join('')}</span></button>${u ? `<a class="info" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="More about ${esc(o.text)}">Info</a>` : ''}</div>` }).join('')}</section>` }).join('') + `<button class="btn" data-a="new" data-k="poll">Add a vote</button>`;
   }
 };
 function render(){
@@ -300,14 +300,14 @@ function sheet(title, body, save, del, label = 'Save'){
   $('#dlg').showModal();
 }
 /* one choice in the vote form; clearing its name removes it */
-const choice = (o = {}) => `<div class="och"><input type="hidden" name="oid" value="${esc(o.id)}"><input name="otext" value="${esc(o.text)}" placeholder="Choice" aria-label="Choice" maxlength="100"><input name="ourl" value="${esc(o.url)}" placeholder="Link (optional)" aria-label="Link for this choice" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
-/* pasting "name, then link" lines into any choice fills in the matching choices and adds new ones */
+const choice = (o = {}) => `<div class="och"><input type="hidden" name="oid" value="${esc(o.id)}"><input name="otext" value="${esc(o.text)}" placeholder="Choice" aria-label="Choice" maxlength="100"><input name="onote" value="${esc(o.note)}" placeholder="Details, like distance (optional)" aria-label="Details for this choice" maxlength="120"><input name="ourl" value="${esc(o.url)}" placeholder="Link (optional)" aria-label="Link for this choice" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+/* pasting "name | details | link" lines (details and link optional) into any choice fills in the matching choices and adds new ones */
 function pasteChoices(t, at){
   const got = []; for (const l of t.split(/\r?\n/).map(x => x.trim()).filter(Boolean)) { const m = l.match(/^(.*?)[\s|:–-]*(https?:\/\/\S+)$/i); if (!m) got.push([l, '']); else if (m[1]) got.push([m[1], m[2]]); else if (got.length) got.at(-1)[1] = m[2]; else $('[name=ourl]', at).value = m[2] }
-  for (const [name, url] of got) { const rows = [...document.querySelectorAll('.och')], val = r => $('[name=otext]', r).value.trim();
+  for (const [head, url] of got) { const [name, ...more] = head.split(/\s+\|\s+/), note = more.join(' · '); const rows = [...document.querySelectorAll('.och')], val = r => $('[name=otext]', r).value.trim();
     let r = rows.find(x => val(x).toLowerCase() === name.toLowerCase()) || rows.find(x => !val(x) && !$('[name=ourl]', x).value);
     if (!r) { $('#chs').insertAdjacentHTML('beforeend', choice()); r = $('#chs').lastElementChild }
-    if (!val(r)) $('[name=otext]', r).value = name; if (url) $('[name=ourl]', r).value = url }
+    if (!val(r)) $('[name=otext]', r).value = name; if (note) $('[name=onote]', r).value = note; if (url) $('[name=ourl]', r).value = url }
 }
 const F = {
   booking(id, d = {}){ sheet(id ? 'Edit booking' : 'Add booking', inp('title', 'What', d.title, 'required maxlength=80') + inp('note', 'Details', d.note, 'maxlength=160') + inp('due', 'Book by (month)', d.due, 'type=month placeholder=2027-03 pattern="\\d{4}-\\d{2}"') + inp('date', 'Trip date, or check-in', d.date, 'type=date') + inp('until', 'Check-out, for stays only', d.until, 'type=date') + (d.each ? '' : sel('owner', 'Who has it', d.owner, pOpts('Unclaimed')) + chk('booked', 'Booked', d.booked)),
@@ -328,12 +328,12 @@ const F = {
         if (!id || day !== d.day || a !== prev) { let k = day !== d.day ? list.length - 1 : a === 'first' ? -1 : list.findIndex(s => s.id === a); const lo = list[k]?.sort, hi = list[k + 1]?.sort; o.sort = lo === undefined ? (hi === undefined ? 0 : hi - 1) : hi === undefined ? lo + 1 : (lo + hi) / 2 }
         openDay = day; put(id, 'stop', o) }, id) },
   poll(id, d = {}){ sheet(id ? 'Edit vote' : 'Add a vote', inp('title', 'Question', d.title, 'required maxlength=100') + `<fieldset><legend>Choices</legend><div id="chs" style="display:grid;gap:10px">${(d.options?.length ? d.options : [{}, {}]).map(choice).join('')}</div></fieldset><button type="button" class="btn" data-a="addch">Add a choice</button>` + (id ? chk('closed', 'Voting closed', d.closed) : ''),
-    f => { const ids = f.getAll('oid'), urls = f.getAll('ourl'), options = [], seen = new Set();
-      for (const [i, x] of f.getAll('otext').entries()) { const text = x.trim(), url = webLink(urls[i]);
-        if (!text) { if (urls[i].trim()) return 'One link has no choice name above it.'; continue }
+    f => { const ids = f.getAll('oid'), urls = f.getAll('ourl'), notes = f.getAll('onote'), options = [], seen = new Set();
+      for (const [i, x] of f.getAll('otext').entries()) { const text = x.trim(), url = webLink(urls[i]), note = notes[i].trim();
+        if (!text) { if (urls[i].trim() || note) return 'One set of details or link has no choice name above it.'; continue }
         if (url === null) return `The link for "${text}" isn't a web address.`;
         if (seen.has(text)) return `"${text}" is listed twice.`;
-        seen.add(text); options.push({ id: ids[i] || uid(), text, ...(url ? { url } : {}) }) }
+        seen.add(text); options.push({ id: ids[i] || uid(), text, ...(note ? { note } : {}), ...(url ? { url } : {}) }) }
       if (options.length < 2) return 'Add at least two choices.';
       put(id, 'poll', { title: f.get('title').trim(), options, closed: f.has('closed') }) }, id) },
   person(id, d){ sheet(d.name + "'s flight", inp('route', 'Route', d.route, 'maxlength=60') + inp('flight', 'Airline, flight number, times', d.flight, 'maxlength=160') + chk('flightBooked', 'Booked', d.flightBooked), f => put(id, 'person', { route: f.get('route').trim(), flight: f.get('flight').trim(), flightBooked: f.has('flightBooked') })) }
@@ -369,7 +369,7 @@ const A = {
   del(d, el){ if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; return } const id = removing; $('#dlg').close(); store.del(id); toast('Deleted') }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b) });
-document.addEventListener('paste', e => { if (e.target.name !== 'otext') return; const t = e.clipboardData?.getData('text/plain') || ''; if (!/\n|https?:\/\//i.test(t.trim())) return; e.preventDefault(); pasteChoices(t, e.target.closest('.och')) });
+document.addEventListener('paste', e => { if (e.target.name !== 'otext') return; const t = e.clipboardData?.getData('text/plain') || ''; if (!/\n|\s\|\s|https?:\/\//i.test(t.trim())) return; e.preventDefault(); pasteChoices(t, e.target.closest('.och')) });
 $('#mapdlg').addEventListener('close', () => { $('#mapdlg').innerHTML = '' });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'mapfile' || !e.target.files[0]) return;
